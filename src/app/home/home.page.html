@@ -18,10 +18,9 @@
     <ion-searchbar
       placeholder="Buscar LTK-XXXX-ES"
       aria-label="Buscar por código de seguimiento"
-      [debounce]="0"
+      [debounce]="250"
       (ionInput)="onSearch($event)"
-      (ionClear)="onSearch($event)"
-    ></ion-searchbar>
+          ></ion-searchbar>
   </ion-toolbar>
 </ion-header>
 
