@@ -72,7 +72,8 @@ jobs:
       - name: Subir build a S3
         run: SRC=www sh scripts/deploy-s3.sh http://localhost:4566
       - name: Comprobar la web servida desde S3
-        run: curl -sf -H "Host: logitrack-web.s3-website.localhost.localstack.cloud" http://localhost:4566/ | grep -q "LogiTrack Express"
+        run: |
+          curl -sf -H "Host: logitrack-web.s3-website.localhost.localstack.cloud" http://localhost:4566/ | grep -q "LogiTrack Express"
 
   # 4) Producción en Vercel (solo rama main)
   vercel:
