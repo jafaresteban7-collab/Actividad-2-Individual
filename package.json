@@ -1,8 +1,7 @@
 {
   "name": "logitrack-express",
   "version": "0.0.1",
-  "author": "Ionic Framework",
-  "homepage": "https://ionicframework.com/",
+  "author": "Álvaro Esteban",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
@@ -16,7 +15,10 @@
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "ng test --no-watch",
     "test:unit:watch": "ng test --watch",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "docker:up": "docker compose up -d --build web localstack",
+    "docker:down": "docker compose down",
+    "deploy:local": "ng build --configuration production && docker compose up -d localstack && docker compose --profile deploy run --rm s3-deploy"
   },
   "private": true,
   "dependencies": {
@@ -56,5 +58,5 @@
     "vitest": "^5.1.0"
   },
   "prettier": "@ionic/prettier-config",
-  "description": "An Ionic project"
+  "description": "LogiTrack Express: recepción e inspección de paquetes (Ionic + Angular standalone)"
 }

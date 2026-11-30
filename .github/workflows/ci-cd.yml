@@ -1,0 +1,96 @@
+name: CI/CD LogiTrack
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # 1) Calidad: lint + pruebas unitarias + build de producción
+  build:
+    name: Lint, tests y build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx ng lint
+      - run: npx ng test --no-watch
+      - run: npx ng build --configuration production
+      - uses: actions/upload-artifact@v4
+        with:
+          name: www
+          path: www
+          retention-days: 7
+
+  # 2) Imagen Docker (nginx) construida y probada con un smoke test
+  docker:
+    name: Imagen Docker
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t logitrack-express:${{ github.sha }} .
+      - name: Smoke test del contenedor
+        run: |
+          docker run -d --name web -p 8080:80 logitrack-express:${{ github.sha }}
+          sleep 3
+          curl -sf http://localhost:8080/ | grep -q "LogiTrack Express"
+          curl -sf http://localhost:8080/home | grep -q "<app-root"
+
+  # 3) Despliegue en AWS emulado (LocalStack S3 static website)
+  aws-localstack:
+    name: Deploy en AWS emulado (LocalStack)
+    needs: build
+    runs-on: ubuntu-latest
+    services:
+      localstack:
+        image: localstack/localstack:4.9
+        ports: ["4566:4566"]
+        env:
+          SERVICES: s3
+    env:
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      AWS_DEFAULT_REGION: eu-west-1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: www
+          path: www
+      - name: Esperar a LocalStack
+        run: timeout 60 sh -c 'until curl -sf http://localhost:4566/_localstack/health; do sleep 2; done'
+      - name: Subir build a S3
+        run: SRC=www sh scripts/deploy-s3.sh http://localhost:4566
+      - name: Comprobar la web servida desde S3
+        run: curl -sf -H "Host: logitrack-web.s3-website.localhost.localstack.cloud" http://localhost:4566/ | grep -q "LogiTrack Express"
+
+  # 4) Producción en Vercel (solo rama main)
+  vercel:
+    name: Deploy en Vercel
+    needs: [docker, aws-localstack]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm install --global vercel@latest
+      - run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+      - run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
+      - run: vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}

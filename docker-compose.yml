@@ -1,0 +1,42 @@
+# Despliegue local:
+#   web        -> app servida por nginx en http://localhost:8080
+#   localstack -> emulador de AWS (S3) en http://localhost:4566
+#   s3-deploy  -> sube la build a un bucket S3 con alojamiento web estático
+#                 http://logitrack-web.s3-website.localhost.localstack.cloud:4566
+services:
+  web:
+    build: .
+    image: logitrack-express:local
+    container_name: logitrack-web
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+
+  localstack:
+    image: localstack/localstack:${LOCALSTACK_TAG:-4.9}
+    container_name: logitrack-localstack
+    ports:
+      - "4566:4566"
+    environment:
+      - SERVICES=s3
+      - AWS_DEFAULT_REGION=eu-west-1
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:4566/_localstack/health"]
+      interval: 5s
+      retries: 20
+
+  s3-deploy:
+    image: amazon/aws-cli:latest
+    profiles: ["deploy"]
+    depends_on:
+      localstack:
+        condition: service_healthy
+    environment:
+      - AWS_ACCESS_KEY_ID=test
+      - AWS_SECRET_ACCESS_KEY=test
+      - AWS_DEFAULT_REGION=eu-west-1
+      - BUCKET=logitrack-web
+    volumes:
+      - ./www:/www:ro
+      - ./scripts/deploy-s3.sh:/deploy-s3.sh:ro
+    entrypoint: ["sh", "/deploy-s3.sh", "http://localstack:4566"]
