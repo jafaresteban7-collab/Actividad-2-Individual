@@ -4,13 +4,19 @@ import { IonBadge, IonButton, IonIcon, IonLabel } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { checkmarkCircleOutline, closeCircleOutline } from 'ionicons/icons';
 
-import type { PackageStatus, PackageStatusChange, WarehousePackage } from '../../models/package.model';
+import type { PackagePriority, PackageStatus, PackageStatusChange, WarehousePackage } from '../../models/package.model';
 
 /** Texto en castellano para cada estado. */
 const STATUS_LABEL: Record<PackageStatus, string> = {
   IN_TRANSIT: 'En tránsito',
   INSPECTED: 'Inspeccionado',
   REJECTED: 'Rechazado',
+};
+
+const PRIORITY_LABEL: Record<PackagePriority, string> = {
+  CRITICAL: 'Crítica',
+  STANDARD: 'Estándar',
+  LOW: 'Baja',
 };
 
 /**
@@ -33,6 +39,7 @@ export class PackageCardComponent {
   @Output() readonly statusChange = new EventEmitter<PackageStatusChange>();
 
   readonly statusLabel = computed(() => STATUS_LABEL[this.package().status]);
+  readonly priorityLabel = computed(() => PRIORITY_LABEL[this.package().priority]);
   readonly isPending = computed(() => this.package().status === 'IN_TRANSIT');
 
   constructor() {

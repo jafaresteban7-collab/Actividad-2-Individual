@@ -4,13 +4,14 @@
   gap: 6px;
   padding: 10px 16px;
   font-size: 14px;
-  color: #a0a0a0;
+  color: #595959;
 }
 .summary span:first-child { margin-right: auto; }
 .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-left: 10px; }
-.dot.transit { background: #f4c542; }
-.dot.ok { background: #2dd36f; }
-.dot.ko { background: #eb445a; }
+.dot.transit { background: #b88600; }
+.dot.ok { background: #1b7a3d; }
+.dot.ko { background: #b3001b; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .package-item {
   --padding-start: 0;

@@ -4,6 +4,7 @@
     <ion-select
       slot="end"
       interface="popover"
+      aria-label="Filtrar por prioridad"
       [value]="priorityFilter()"
       (ionChange)="onPriorityChange($event.detail.value)"
     >
@@ -16,6 +17,7 @@
   <ion-toolbar>
     <ion-searchbar
       placeholder="Buscar LTK-XXXX-ES"
+      aria-label="Buscar por código de seguimiento"
       [debounce]="0"
       (ionInput)="onSearch($event)"
       (ionClear)="onSearch($event)"
@@ -24,11 +26,11 @@
 </ion-header>
 
 <ion-content>
-  <div class="summary">
+  <div class="summary" aria-live="polite">
     <span>{{ stats().total }} paquetes</span>
-    <span class="dot transit"></span>{{ stats().inTransit }}
-    <span class="dot ok"></span>{{ stats().inspected }}
-    <span class="dot ko"></span>{{ stats().rejected }}
+    <span class="dot transit" aria-hidden="true"></span><span class="sr-only">En tránsito:</span>{{ stats().inTransit }}
+    <span class="dot ok" aria-hidden="true"></span><span class="sr-only">Inspeccionados:</span>{{ stats().inspected }}
+    <span class="dot ko" aria-hidden="true"></span><span class="sr-only">Rechazados:</span>{{ stats().rejected }}
   </div>
 
   @let lista = visiblePackages();
@@ -40,10 +42,10 @@
         </ion-item>
         <ion-item-options side="end">
           <ion-item-option color="success" (click)="onStatusChange({ id: p.id, newStatus: 'INSPECTED' }, sliding)">
-            OK
+            Inspeccionar
           </ion-item-option>
           <ion-item-option color="danger" (click)="onStatusChange({ id: p.id, newStatus: 'REJECTED' }, sliding)">
-            KO
+            Rechazar
           </ion-item-option>
         </ion-item-options>
       </ion-item-sliding>
